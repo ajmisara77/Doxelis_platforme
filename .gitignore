@@ -1,0 +1,24 @@
+# Secrets — ne jamais committer
+.env
+.env.local
+backend/.env
+frontend/.env
+
+# Python (backend)
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Node (frontend)
+node_modules/
+frontend/dist/
+.pnpm-store/
+
+# Éditeur / OS
+.vscode/
+.DS_Store
+
+# Données locales (si tu stockes le corpus brut en local, pas en git)
+data/*.pdf
