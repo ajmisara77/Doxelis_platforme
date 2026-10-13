@@ -1,1 +1,0 @@
-# Doxelis_platforme

@@ -20,6 +20,12 @@ Rappel (cf. architecture.md du tuto) :
   générées, les index HNSW/GIN et les policies RLS doivent être écrits
   explicitement dans les fichiers de migration (autogenerate ne les
   infère pas de façon fiable) — voir le guide `supabase-setup.md` du tuto.
+
+Note (correction) : tous les `Enum(...)` ci-dessous passent
+`values_callable=lambda x: [e.value for e in x]`. Sans ça, SQLAlchemy
+stocke par défaut le *nom* du membre Python (ex. "ANALYSTE") plutôt que
+sa valeur (ex. "analyste"), ce qui casse tout code SQL écrit à la main
+(triggers, requêtes) qui s'attend aux valeurs en minuscules définies ici.
 """
 
 from __future__ import annotations
@@ -45,6 +51,9 @@ from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 EMBEDDING_DIM = 768
+
+# Toujours stocker la .value de l'enum Python (minuscules), jamais le .name
+_ENUM_VALUES = lambda x: [e.value for e in x]  # noqa: E731
 
 
 class Base(DeclarativeBase):
@@ -123,7 +132,8 @@ class Profile(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
     full_name: Mapped[str | None] = mapped_column(String(255))
     role: Mapped[UserRole] = mapped_column(
-        Enum(UserRole, name="user_role"), nullable=False, default=UserRole.ANALYSTE
+        Enum(UserRole, name="user_role", values_callable=_ENUM_VALUES),
+        nullable=False, default=UserRole.ANALYSTE,
     )
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = created_at_col()
@@ -200,7 +210,7 @@ class SourceDocument(Base):
     id: Mapped[uuid.UUID] = uuid_pk()
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     document_type: Mapped[DocumentType] = mapped_column(
-        Enum(DocumentType, name="document_type"), nullable=False
+        Enum(DocumentType, name="document_type", values_callable=_ENUM_VALUES), nullable=False
     )
     reference_number: Mapped[str | None] = mapped_column(String(100))  # ex. "CT-2025-014"
     company_name: Mapped[str | None] = mapped_column(String(255))      # entreprise concernée
@@ -209,7 +219,7 @@ class SourceDocument(Base):
     file_path: Mapped[str] = mapped_column(String(500), nullable=False)  # stockage du PDF original
     markdown_content: Mapped[str | None] = mapped_column(Text)  # texte normalisé après extraction
     status: Mapped[DocumentStatus] = mapped_column(
-        Enum(DocumentStatus, name="document_status"),
+        Enum(DocumentStatus, name="document_status", values_callable=_ENUM_VALUES),
         nullable=False, default=DocumentStatus.EN_ATTENTE,
     )
     uploaded_by_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id"), nullable=False)
@@ -284,7 +294,8 @@ class Contract(Base):
     end_date: Mapped[date | None] = mapped_column(Date)
     amount_ht: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)  # TND, 3 décimales
     status: Mapped[ContractStatus] = mapped_column(
-        Enum(ContractStatus, name="contract_status"), nullable=False, default=ContractStatus.ACTIF
+        Enum(ContractStatus, name="contract_status", values_callable=_ENUM_VALUES),
+        nullable=False, default=ContractStatus.ACTIF,
     )
     source_document_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("source_documents.id"), unique=True
@@ -305,7 +316,8 @@ class Order(Base):
     customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("customers.id"), nullable=False)
     order_date: Mapped[date] = mapped_column(Date, nullable=False)
     status: Mapped[OrderStatus] = mapped_column(
-        Enum(OrderStatus, name="order_status"), nullable=False, default=OrderStatus.EN_ATTENTE
+        Enum(OrderStatus, name="order_status", values_callable=_ENUM_VALUES),
+        nullable=False, default=OrderStatus.EN_ATTENTE,
     )
     amount_ht: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)
     source_document_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -333,7 +345,8 @@ class Invoice(Base):
     stamp_duty: Mapped[Decimal] = mapped_column(Numeric(6, 3), nullable=False, default=Decimal("0.600"))
     amount_ttc: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)
     status: Mapped[InvoiceStatus] = mapped_column(
-        Enum(InvoiceStatus, name="invoice_status"), nullable=False, default=InvoiceStatus.IMPAYEE
+        Enum(InvoiceStatus, name="invoice_status", values_callable=_ENUM_VALUES),
+        nullable=False, default=InvoiceStatus.IMPAYEE,
     )
     source_document_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("source_documents.id"), unique=True
@@ -359,7 +372,7 @@ class AgentAction(Base):
     proposed_payload: Mapped[dict] = mapped_column(JSONB, nullable=False)  # paramètres proposés par l'agent
     final_payload: Mapped[dict | None] = mapped_column(JSONB)  # si l'utilisateur modifie avant validation
     status: Mapped[AgentActionStatus] = mapped_column(
-        Enum(AgentActionStatus, name="agent_action_status"),
+        Enum(AgentActionStatus, name="agent_action_status", values_callable=_ENUM_VALUES),
         nullable=False, default=AgentActionStatus.EN_ATTENTE,
     )
     reviewed_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("profiles.id"))
