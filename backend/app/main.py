@@ -2,6 +2,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings  # noqa: OLS02001
+from fastapi import Depends
+from app.auth.dependencies import get_current_user
+from app.database.models import Profile
 
 app = FastAPI(title="Doxelis Backend")
 
@@ -17,3 +20,12 @@ app.add_middleware(
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+@app.get("/me")
+def read_me(user: Profile = Depends(get_current_user)):
+    return {
+        "id": str(user.id),
+        "email": user.email,
+        "role": user.role.value,
+        "is_active": user.is_active,
+    }

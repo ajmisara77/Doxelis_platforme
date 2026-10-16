@@ -22,3 +22,7 @@ frontend/dist/
 
 # Données locales (si tu stockes le corpus brut en local, pas en git)
 data/*.pdf
+
+
+#fichier de test 5ater mebech ye5dem fel terminal hatitou lena bech maya9rachy el git
+backend/test_auth.py
