@@ -20,6 +20,17 @@ from app.storage import BUCKET, get_supabase_admin
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 MAX_SIZE = 20 * 1024 * 1024  # 20 Mo
+def detect_file_kind(content: bytes) -> tuple[str, str] | None:
+    """Retourne (extension, type MIME) d'après les premiers octets, ou None si non supporté."""
+    if content.startswith(b"%PDF"):
+        return "pdf", "application/pdf"
+    if content.startswith(b"\xff\xd8\xff"):
+        return "jpg", "image/jpeg"
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png", "image/png"
+    if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "webp", "image/webp"
+    return None
 
 
 class DocumentOut(BaseModel):
@@ -32,6 +43,7 @@ class DocumentOut(BaseModel):
     company_name: str | None
     status: DocumentStatus
     created_at: datetime
+    file_path: str
 
 
 @router.get("", response_model=list[DocumentOut])
@@ -45,7 +57,7 @@ def list_documents(
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
 def upload_document(
     file: UploadFile = File(...),
-    document_type: DocumentType = Form(...),
+    document_type: DocumentType = Form(DocumentType.AUTRE),
     title: str | None = Form(None),
     reference_number: str | None = Form(None),
     company_name: str | None = Form(None),
@@ -55,13 +67,16 @@ def upload_document(
     content = file.file.read()
     if len(content) > MAX_SIZE:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Fichier trop volumineux (max 20 Mo)")
-    if not content.startswith(b"%PDF"):
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Seuls les fichiers PDF sont acceptés")
+
+    kind = detect_file_kind(content)
+    if kind is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Formats acceptés : PDF, JPEG, PNG, WebP")
+    extension, mime = kind
 
     doc_id = uuid.uuid4()
-    storage_path = f"{doc_id}.pdf"
+    storage_path = f"{doc_id}.{extension}"
     get_supabase_admin().storage.from_(BUCKET).upload(
-        storage_path, content, {"content-type": "application/pdf"}
+        storage_path, content, {"content-type": mime}
     )
 
     doc = SourceDocument(
