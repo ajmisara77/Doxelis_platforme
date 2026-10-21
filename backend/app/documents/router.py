@@ -1,0 +1,80 @@
+import uuid
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.auth.dependencies import get_current_user, require_roles
+from app.database.models import (
+    DocumentStatus,
+    DocumentType,
+    Profile,
+    SourceDocument,
+    UserRole,
+)
+from app.database.session import get_db
+from app.storage import BUCKET, get_supabase_admin
+
+router = APIRouter(prefix="/documents", tags=["documents"])
+
+MAX_SIZE = 20 * 1024 * 1024  # 20 Mo
+
+
+class DocumentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    title: str
+    document_type: DocumentType
+    reference_number: str | None
+    company_name: str | None
+    status: DocumentStatus
+    created_at: datetime
+
+
+@router.get("", response_model=list[DocumentOut])
+def list_documents(
+    _user: Profile = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return db.scalars(select(SourceDocument).order_by(SourceDocument.created_at.desc())).all()
+
+
+@router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
+def upload_document(
+    file: UploadFile = File(...),
+    document_type: DocumentType = Form(...),
+    title: str | None = Form(None),
+    reference_number: str | None = Form(None),
+    company_name: str | None = Form(None),
+    user: Profile = Depends(require_roles(UserRole.ADMIN, UserRole.GESTIONNAIRE)),
+    db: Session = Depends(get_db),
+):
+    content = file.file.read()
+    if len(content) > MAX_SIZE:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Fichier trop volumineux (max 20 Mo)")
+    if not content.startswith(b"%PDF"):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Seuls les fichiers PDF sont acceptés")
+
+    doc_id = uuid.uuid4()
+    storage_path = f"{doc_id}.pdf"
+    get_supabase_admin().storage.from_(BUCKET).upload(
+        storage_path, content, {"content-type": "application/pdf"}
+    )
+
+    doc = SourceDocument(
+        id=doc_id,
+        title=title or file.filename or "Document",
+        document_type=document_type,
+        reference_number=reference_number,
+        company_name=company_name,
+        file_path=storage_path,
+        status=DocumentStatus.EN_ATTENTE,
+        uploaded_by_id=user.id,
+    )
+    db.add(doc)
+    db.commit()
+    db.refresh(doc)
+    return doc

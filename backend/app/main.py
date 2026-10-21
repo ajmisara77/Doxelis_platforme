@@ -1,3 +1,4 @@
+from app.documents.router import router as documents_router
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -20,7 +21,7 @@ app.add_middleware(
 @app.get("/health")
 def health():
     return {"status": "ok"}
-
+app.include_router(documents_router)
 @app.get("/me")
 def read_me(user: Profile = Depends(get_current_user)):
     return {
