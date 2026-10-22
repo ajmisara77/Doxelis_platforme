@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     google_api_key: str
     allowed_origins: str = "http://localhost:5173"
     embedding_model: str = "text-embedding-3-small"
+    gemini_vision_model: str = "gemini-3.8-flash"
     embedding_dimensions: int = 1536
 
 

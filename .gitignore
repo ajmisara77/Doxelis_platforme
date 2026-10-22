@@ -26,3 +26,5 @@ data/*.pdf
 
 #fichier de test 5ater mebech ye5dem fel terminal hatitou lena bech maya9rachy el git
 backend/test_auth.py
+backend/test_upload.py
+backend/test_*.py
