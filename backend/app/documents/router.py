@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,6 +16,8 @@ from app.database.models import (
 )
 from app.database.session import get_db
 from app.storage import BUCKET, get_supabase_admin
+
+from app.ingestion.pipeline import ingest_document
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -93,3 +95,37 @@ def upload_document(
     db.commit()
     db.refresh(doc)
     return doc
+class IngestRequest(BaseModel):
+    document_ids: list[uuid.UUID] = Field(min_length=1)
+
+
+class IngestResult(BaseModel):
+    id: uuid.UUID
+    status: DocumentStatus
+    chunks: int = 0
+    error: str | None = None
+
+
+@router.post("/ingest", response_model=list[IngestResult])
+def ingest_documents(
+    body: IngestRequest,
+    _user: Profile = Depends(require_roles(UserRole.ADMIN, UserRole.GESTIONNAIRE)),
+    db: Session = Depends(get_db),
+):
+    """Analyse les documents choisis. Un document en erreur n'empêche pas les autres."""
+    results: list[IngestResult] = []
+    for doc_id in body.document_ids:
+        doc = db.get(SourceDocument, doc_id)
+        if doc is None:
+            results.append(IngestResult(id=doc_id, status=DocumentStatus.ERREUR, error="Document introuvable"))
+            continue
+        try:
+            count = ingest_document(db, doc)
+            results.append(IngestResult(id=doc_id, status=DocumentStatus.INDEXE, chunks=count))
+        except Exception as exc:  # noqa: BLE001 - on veut continuer avec les autres documents
+            db.rollback()
+            failed = db.get(SourceDocument, doc_id)
+            failed.status = DocumentStatus.ERREUR
+            db.commit()
+            results.append(IngestResult(id=doc_id, status=DocumentStatus.ERREUR, error=str(exc)[:300]))
+    return results
