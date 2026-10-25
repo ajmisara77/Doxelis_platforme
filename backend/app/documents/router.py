@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field
@@ -46,6 +46,7 @@ class DocumentOut(BaseModel):
     status: DocumentStatus
     created_at: datetime
     file_path: str
+    document_date: date | None
 
 
 @router.get("", response_model=list[DocumentOut])
@@ -63,6 +64,7 @@ def upload_document(
     title: str | None = Form(None),
     reference_number: str | None = Form(None),
     company_name: str | None = Form(None),
+    document_date: date | None = Form(None),
     user: Profile = Depends(require_roles(UserRole.ADMIN, UserRole.GESTIONNAIRE)),
     db: Session = Depends(get_db),
 ):
@@ -90,6 +92,7 @@ def upload_document(
         file_path=storage_path,
         status=DocumentStatus.EN_ATTENTE,
         uploaded_by_id=user.id,
+        document_date=document_date,
     )
     db.add(doc)
     db.commit()
