@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
 import { useSession } from "@/lib/useSession"
 import DashboardPage from "@/pages/DashboardPage"
 import LoginPage from "@/pages/LoginPage"
+import DocumentsPage from "@/pages/DocumentsPage"
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { session, loading } = useSession()
@@ -26,6 +27,14 @@ export default function App() {
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />
+                <Route
+          path="/documents"
+          element={
+            <ProtectedRoute>
+              <DocumentsPage />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
     </BrowserRouter>
   )

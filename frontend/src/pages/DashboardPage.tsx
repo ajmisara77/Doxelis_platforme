@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { apiFetch } from "@/lib/api"
 import { supabase } from "@/lib/supabase"
+import { Link } from "react-router-dom"
 
 type Me = { id: string; email: string; role: string; is_active: boolean }
 
@@ -36,6 +37,9 @@ export default function DashboardPage() {
           <Button variant="outline" onClick={() => supabase.auth.signOut()}>
             Se déconnecter
           </Button>
+          <Link to="/documents" className="block text-sm font-medium underline">
+            Voir les documents
+          </Link>
         </CardContent>
       </Card>
     </div>
