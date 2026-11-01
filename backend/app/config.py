@@ -11,9 +11,9 @@ class Settings(BaseSettings):
     database_url: str
     google_api_key: str
     allowed_origins: str = "http://localhost:5173"
-    embedding_model: str = "text-embedding-3-small"
+    embedding_model: str = "gemini-embedding-001"
     gemini_vision_model: str = "gemini-3.8-flash"
-    embedding_dimensions: int = 1536
+    embedding_dimensions: int = 768
 
 
 @lru_cache
