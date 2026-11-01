@@ -6,6 +6,7 @@ from app.config import settings  # noqa: OLS02001
 from fastapi import Depends
 from app.auth.dependencies import get_current_user
 from app.database.models import Profile
+from app.retrieval.router import router as search_router
 
 app = FastAPI(title="Doxelis Backend")
 
@@ -22,6 +23,7 @@ app.add_middleware(
 def health():
     return {"status": "ok"}
 app.include_router(documents_router)
+app.include_router(search_router)
 @app.get("/me")
 def read_me(user: Profile = Depends(get_current_user)):
     return {
