@@ -38,6 +38,7 @@ from decimal import Decimal
 from pgvector.sqlalchemy import Vector  # noqa: OLS02001
 from sqlalchemy import (
     Boolean,
+    Computed,
     Date,
     DateTime,
     Enum,
@@ -251,8 +252,10 @@ class DocumentChunk(Base):
     token_count: Mapped[int | None] = mapped_column()
 
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
-    # généré via migration explicite : tsvector GENERATED ALWAYS AS (...) STORED
-    search_vector: Mapped[str | None] = mapped_column(TSVECTOR)
+    # colonne générée par PostgreSQL à partir de `content` (voir la migration)
+    search_vector: Mapped[str | None] = mapped_column(
+        TSVECTOR, Computed("to_tsvector('french', content)", persisted=True)
+    )
 
     metadata_json: Mapped[dict | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = created_at_col()
