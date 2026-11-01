@@ -2,6 +2,7 @@
 
 Usage (dans backend/, avec uvicorn lancé) :
     uv run python scripts/ingest_corpus.py
+    uv run python scripts/ingest_corpus.py --reindex   (ré-analyse aussi les documents déjà indexés)
 
 Nom de fichier attendu : <société>_<type>_<référence>_<date>.pdf
 Le script peut être relancé sans risque : les documents déjà envoyés sont ignorés,
@@ -21,6 +22,7 @@ from app.config import settings  # noqa: E402
 BACKEND = "http://localhost:8000"
 CORPUS_DIR = Path(__file__).resolve().parents[2] / "data" / "corpus_tunisien"
 BATCH_SIZE = 4
+REINDEX = "--reindex" in sys.argv
 
 TYPES = {
     "contrat": ("contrat", "Contrat"),
@@ -81,7 +83,9 @@ def main() -> None:
     headers = login()
     existing = httpx.get(f"{BACKEND}/documents", headers=headers, timeout=30).json()
     known_refs = {d["reference_number"] for d in existing if d["reference_number"]}
-    to_ingest = [d["id"] for d in existing if d["status"] in ("en_attente", "erreur")]
+    to_ingest = [
+        d["id"] for d in existing if REINDEX or d["status"] in ("en_attente", "erreur")
+    ]
 
     for path in files:
         meta = parse_filename(path)
