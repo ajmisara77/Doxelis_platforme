@@ -59,7 +59,7 @@ def hybrid_search(
             ORDER BY c.embedding <=> CAST(:embedding AS vector)
             LIMIT {CANDIDATES}
         ),
-        fulltext AS (
+        fulltext_strict AS (
             SELECT c.id,
                    ROW_NUMBER() OVER (ORDER BY ts_rank_cd(c.search_vector, q.tsq) DESC) AS rank
             FROM document_chunks c
@@ -68,6 +68,24 @@ def hybrid_search(
             WHERE c.search_vector @@ q.tsq AND d.status = 'indexe' {filters}
             ORDER BY ts_rank_cd(c.search_vector, q.tsq) DESC
             LIMIT {CANDIDATES}
+        ),
+        fulltext_relaxed AS (
+            SELECT c.id,
+                   ROW_NUMBER() OVER (ORDER BY ts_rank_cd(c.search_vector, q.tsq) DESC) AS rank
+            FROM document_chunks c
+            JOIN source_documents d ON d.id = c.document_id,
+                 (SELECT CAST(
+                     replace(CAST(plainto_tsquery('french', CAST(:query AS text)) AS text), ' & ', ' | ')
+                  AS tsquery) AS tsq) AS q
+            WHERE c.search_vector @@ q.tsq AND d.status = 'indexe' {filters}
+            ORDER BY ts_rank_cd(c.search_vector, q.tsq) DESC
+            LIMIT {CANDIDATES}
+        ),
+        fulltext AS (
+            SELECT id, rank FROM fulltext_strict
+            UNION ALL
+            SELECT id, rank FROM fulltext_relaxed
+            WHERE NOT EXISTS (SELECT 1 FROM fulltext_strict)
         ),
         fused AS (
             SELECT COALESCE(s.id, f.id) AS id,
