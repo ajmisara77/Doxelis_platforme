@@ -40,6 +40,7 @@ export default function DashboardPage() {
           <Link to="/documents" className="block text-sm font-medium underline">
             Voir les documents
           </Link>
+          <Link to="/search" className="underline">Recherche</Link>
         </CardContent>
       </Card>
     </div>
