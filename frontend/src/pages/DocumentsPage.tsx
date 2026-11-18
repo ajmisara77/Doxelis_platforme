@@ -88,6 +88,39 @@ export default function DocumentsPage() {
     setMessage(`${sent} fichier(s) enregistré(s)` + (failed.length ? ` · échec : ${failed.join(", ")}` : ""))
   }
 
+
+
+
+  
+  async function deleteSelected() {
+    const ids = Array.from(selected)
+    if (ids.length === 0) return
+    const ok = window.confirm(
+      `Supprimer définitivement ${ids.length} document(s) ? Cette action est irréversible.`,
+    )
+    if (!ok) return
+    setMessage(null)
+    setBusy(`Suppression de ${ids.length} document(s)...`)
+    try {
+      const res = await apiFetch<{ deleted: number }>("/documents/delete", {
+        method: "POST",
+        body: JSON.stringify({ document_ids: ids }),
+      })
+      setMessage(`${res.deleted} document(s) supprimé(s)`)
+      setSelected(new Set())
+    } catch (e) {
+      setMessage(`Échec de la suppression : ${(e as Error).message}`)
+    } finally {
+      setBusy(null)
+      await refresh()
+    }
+  }
+
+
+
+
+
+
   async function analyzeSelected() {
     const ids = Array.from(selected)
     if (ids.length === 0) return
@@ -203,9 +236,18 @@ export default function DocumentsPage() {
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>{documents.length} document(s)</CardTitle>
             {canManage && (
-              <Button disabled={!!busy || selected.size === 0} onClick={() => void analyzeSelected()}>
-                Analyser la sélection ({selected.size})
-              </Button>
+              <div className="flex gap-2">
+                <Button disabled={!!busy || selected.size === 0} onClick={() => void analyzeSelected()}>
+                  Analyser la sélection ({selected.size})
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={!!busy || selected.size === 0}
+                  onClick={() => void deleteSelected()}
+                >
+                  Supprimer la sélection ({selected.size})
+                </Button>
+              </div>
             )}
           </CardHeader>
           <CardContent className="overflow-x-auto">
