@@ -6,6 +6,7 @@ import DashboardPage from "@/pages/DashboardPage"
 import LoginPage from "@/pages/LoginPage"
 import DocumentsPage from "@/pages/DocumentsPage"
 import SearchPage from "@/pages/SearchPage"
+import AssistantPage from "@/pages/AssistantPage"
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { session, loading } = useSession()
@@ -37,6 +38,7 @@ export default function App() {
           }
         />
         <Route path="/search" element={<ProtectedRoute><SearchPage /></ProtectedRoute>} />
+        <Route path="/assistant" element={<ProtectedRoute><AssistantPage /></ProtectedRoute>} />
       </Routes>
     </BrowserRouter>
   )

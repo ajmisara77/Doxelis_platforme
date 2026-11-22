@@ -41,6 +41,7 @@ export default function DashboardPage() {
             Voir les documents
           </Link>
           <Link to="/search" className="underline">Recherche</Link>
+          <Link to="/assistant" className="underline">Assistant</Link>
         </CardContent>
       </Card>
     </div>
