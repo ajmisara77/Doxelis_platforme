@@ -7,6 +7,7 @@ from fastapi import Depends
 from app.auth.dependencies import get_current_user
 from app.database.models import Profile
 from app.retrieval.router import router as search_router
+from app.chat.router import router as chat_router
 
 app = FastAPI(title="Doxelis Backend")
 
@@ -24,6 +25,7 @@ def health():
     return {"status": "ok"}
 app.include_router(documents_router)
 app.include_router(search_router)
+app.include_router(chat_router)
 @app.get("/me")
 def read_me(user: Profile = Depends(get_current_user)):
     return {
