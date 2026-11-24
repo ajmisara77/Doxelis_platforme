@@ -13,8 +13,10 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:5173"
     embedding_model: str = "gemini-embedding-001"
     gemini_vision_model: str = "gemini-3.8-flash"
-    chat_model: str = "gemini-3.8-flash"
-    chat_fallback_model: str = "gemini-3.7-flash"
+    chat_model: str = "gemini-3.6-flash"
+    chat_fallback_model: str = "gemini-flash-latest"
+    #chat_model: str = "gemini-3.8-flash"
+    #chat_fallback_model: str = "gemini-3.7-flash"
     embedding_dimensions: int = 768
 
 
