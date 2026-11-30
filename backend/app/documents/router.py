@@ -15,6 +15,7 @@ from app.database.models import (
     SourceDocument,
     UserRole,
     DocumentChunk,
+    MessageCitation,
 )
 from app.database.session import get_db
 from app.storage import BUCKET, get_supabase_admin
@@ -166,6 +167,8 @@ def delete_documents(
 
     # 2. Chunks puis documents (dans cet ordre, à cause de la clé étrangère)
     ids = [d.id for d in docs]
+    chunk_ids = select(DocumentChunk.id).where(DocumentChunk.document_id.in_(ids))
+    db.execute(delete(MessageCitation).where(MessageCitation.chunk_id.in_(chunk_ids)))
     db.execute(delete(DocumentChunk).where(DocumentChunk.document_id.in_(ids)))
     db.execute(delete(SourceDocument).where(SourceDocument.id.in_(ids)))
     db.commit()

@@ -30,6 +30,8 @@ def ingest_document(db: Session, doc: SourceDocument) -> int:
     vectors = embed_documents([embedding_text(doc, c) for c in chunks])
 
     # ré-ingestion possible : on remplace les anciens chunks (après le succès des embeddings)
+    chunk_ids = select(DocumentChunk.id).where(DocumentChunk.document_id.in_(ids))
+    db.execute(delete(MessageCitation).where(MessageCitation.chunk_id.in_(chunk_ids)))
     db.execute(delete(DocumentChunk).where(DocumentChunk.document_id == doc.id))
     db.add_all(
         DocumentChunk(

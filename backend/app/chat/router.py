@@ -1,5 +1,6 @@
+import logging
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
@@ -7,14 +8,39 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
-from app.database.models import ChatThread, Profile
+from app.chat.rag import answer_question
+from app.database.models import ChatMessage, ChatThread, MessageCitation, Profile
 from app.database.session import get_db
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/threads", tags=["chat"])
+
+HISTORY_LIMIT = 6  # derniers messages envoyés à l'IA
+DEFAULT_TITLE = "Nouvelle conversation"
 
 
 class ThreadCreate(BaseModel):
     title: str | None = Field(None, max_length=255)
+
+
+class MessageCreate(BaseModel):
+    content: str = Field(min_length=2, max_length=2000)
+
+
+class CitationOut(BaseModel):
+    chunk_id: uuid.UUID
+    document_id: uuid.UUID
+    document_title: str
+    section: str | None
+    excerpt: str
+
+
+class MessageOut(BaseModel):
+    id: uuid.UUID
+    role: str
+    content: str
+    created_at: datetime
+    citations: list[CitationOut] = []
 
 
 class ThreadOut(BaseModel):
@@ -26,17 +52,39 @@ class ThreadOut(BaseModel):
     updated_at: datetime
 
 
-class MessageOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: uuid.UUID
-    role: str
-    content: str
-    created_at: datetime
-
-
 class ThreadDetail(ThreadOut):
     messages: list[MessageOut]
+
+
+def citation_out(c: MessageCitation) -> CitationOut:
+    chunk = c.chunk
+    return CitationOut(
+        chunk_id=c.chunk_id,
+        document_id=chunk.document_id,
+        document_title=chunk.document.title,
+        section=chunk.section,
+        excerpt=c.excerpt,
+    )
+
+
+def message_out(m: ChatMessage) -> MessageOut:
+    return MessageOut(
+        id=m.id,
+        role=m.role,
+        content=m.content,
+        created_at=m.created_at,
+        citations=[citation_out(c) for c in m.citations],
+    )
+
+
+def thread_detail(t: ChatThread) -> ThreadDetail:
+    return ThreadDetail(
+        id=t.id,
+        title=t.title,
+        created_at=t.created_at,
+        updated_at=t.updated_at,
+        messages=[message_out(m) for m in t.messages],
+    )
 
 
 def get_own_thread(db: Session, thread_id: uuid.UUID, user: Profile) -> ChatThread:
@@ -53,7 +101,7 @@ def create_thread(
     user: Profile = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    thread = ChatThread(owner_id=user.id, title=body.title or "Nouvelle conversation")
+    thread = ChatThread(owner_id=user.id, title=body.title or DEFAULT_TITLE)
     db.add(thread)
     db.commit()
     db.refresh(thread)
@@ -79,7 +127,7 @@ def get_thread(
     user: Profile = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return get_own_thread(db, thread_id, user)
+    return thread_detail(get_own_thread(db, thread_id, user))
 
 
 @router.delete("/{thread_id}")
@@ -92,3 +140,52 @@ def delete_thread(
     db.delete(thread)  # supprime aussi ses messages et leurs citations (cascade)
     db.commit()
     return {"deleted": True}
+
+
+@router.post("/{thread_id}/messages", response_model=list[MessageOut])
+def send_message(
+    thread_id: uuid.UUID,
+    body: MessageCreate,
+    user: Profile = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    thread = get_own_thread(db, thread_id, user)
+    question = body.content.strip()
+    history = [(m.role, m.content) for m in thread.messages][-HISTORY_LIMIT:]
+
+    asked_at = datetime.now(timezone.utc)
+    try:
+        result = answer_question(db, question, history=history)
+    except Exception:
+        logger.exception("Échec de l'assistant")
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "L'assistant est momentanément indisponible, réessayez dans quelques minutes",
+        )
+
+    # Dates posées côté Python : les deux messages auraient sinon le même now() de la transaction
+    user_msg = ChatMessage(thread_id=thread.id, role="user", content=question, created_at=asked_at)
+    assistant_msg = ChatMessage(
+        thread_id=thread.id,
+        role="assistant",
+        content=result.answer,
+        created_at=datetime.now(timezone.utc),
+    )
+    db.add_all([user_msg, assistant_msg])
+    db.flush()  # donne un id à assistant_msg pour les citations
+
+    for hit in result.cited:  # seulement les sources réellement citées
+        db.add(
+            MessageCitation(
+                message_id=assistant_msg.id,
+                chunk_id=hit.chunk_id,
+                excerpt=hit.content[:800],
+            )
+        )
+
+    if thread.title == DEFAULT_TITLE:
+        thread.title = question[:60]
+    thread.updated_at = datetime.now(timezone.utc)
+    db.commit()
+
+    return [message_out(user_msg), message_out(assistant_msg)]

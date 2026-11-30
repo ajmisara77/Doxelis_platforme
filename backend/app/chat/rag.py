@@ -62,11 +62,27 @@ def answer_question(
     question: str,
     document_type: str | None = None,
     company: str | None = None,
+    history: list[tuple[str, str]] | None = None,
 ) -> RagAnswer:
-    hits = hybrid_search(db, question, limit=TOP_K, document_type=document_type, company=company)
+    history = history or []
+
+    # Question courte de suivi : on la complète avec la question précédente pour la recherche
+    search_query = question
+    if history and len(question.split()) < 8:
+        previous = next((text for role, text in reversed(history) if role == "user"), None)
+        if previous:
+            search_query = f"{previous} {question}"
+
+    hits = hybrid_search(db, search_query, limit=TOP_K, document_type=document_type, company=company)
     if not hits:
         return RagAnswer("Je n'ai trouvé aucun passage pertinent dans les documents.", [], [])
+
     prompt = f"SOURCES :\n\n{build_context(hits)}\n\nQUESTION : {question}"
+    contents = [
+        types.Content(role="user" if role == "user" else "model", parts=[types.Part(text=text)])
+        for role, text in history
+    ]
+    contents.append(types.Content(role="user", parts=[types.Part(text=prompt)]))
     client = genai.Client(api_key=settings.google_api_key)
 
     models = [settings.chat_model, settings.chat_fallback_model]
@@ -75,7 +91,7 @@ def answer_question(
             try:
                 response = client.models.generate_content(
                     model=model,
-                    contents=prompt,
+                    contents=contents,
                     config=types.GenerateContentConfig(
                         system_instruction=SYSTEM_PROMPT,
                         temperature=0.2,
