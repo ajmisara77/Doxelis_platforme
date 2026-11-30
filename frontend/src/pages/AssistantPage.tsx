@@ -1,17 +1,33 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Link } from "react-router-dom"
 import { apiFetch } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
+type Citation = {
+  chunk_id: string
+  document_id: string
+  document_title: string
+  section: string | null
+  excerpt: string
+}
+type Message = {
+  id: string
+  role: "user" | "assistant"
+  content: string
+  created_at: string
+  citations: Citation[]
+}
 type Thread = { id: string; title: string; created_at: string; updated_at: string }
-type Message = { id: string; role: "user" | "assistant"; content: string; created_at: string }
 type ThreadDetail = Thread & { messages: Message[] }
 
 export default function AssistantPage() {
   const [threads, setThreads] = useState<Thread[]>([])
   const [active, setActive] = useState<ThreadDetail | null>(null)
+  const [input, setInput] = useState("")
+  const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const bottomRef = useRef<HTMLDivElement>(null)
 
   const loadThreads = useCallback(async () => {
     setThreads(await apiFetch<Thread[]>("/threads"))
@@ -20,6 +36,10 @@ export default function AssistantPage() {
   useEffect(() => {
     loadThreads().catch((e: Error) => setError(e.message))
   }, [loadThreads])
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" })
+  }, [active?.messages.length, sending])
 
   async function run(action: () => Promise<void>) {
     setError(null)
@@ -48,6 +68,46 @@ export default function AssistantPage() {
       await loadThreads()
     })
 
+  async function send(e: FormEvent) {
+    e.preventDefault()
+    const text = input.trim()
+    if (!active || text.length < 2 || sending) return
+
+    const threadId = active.id
+    const pending: Message = {
+      id: "pending",
+      role: "user",
+      content: text,
+      created_at: new Date().toISOString(),
+      citations: [],
+    }
+    setError(null)
+    setSending(true)
+    setInput("")
+    setActive((prev) => (prev ? { ...prev, messages: [...prev.messages, pending] } : prev))
+
+    try {
+      const [userMsg, assistantMsg] = await apiFetch<Message[]>(`/threads/${threadId}/messages`, {
+        method: "POST",
+        body: JSON.stringify({ content: text }),
+      })
+      setActive((prev) =>
+        prev
+          ? { ...prev, messages: [...prev.messages.filter((m) => m.id !== "pending"), userMsg, assistantMsg] }
+          : prev,
+      )
+      await loadThreads() // le titre de la conversation vient d'être créé
+    } catch (err) {
+      setError((err as Error).message)
+      setActive((prev) =>
+        prev ? { ...prev, messages: prev.messages.filter((m) => m.id !== "pending") } : prev,
+      )
+      setInput(text) // on rend la question à l'utilisateur
+    } finally {
+      setSending(false)
+    }
+  }
+
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-6">
       <div className="flex items-center justify-between">
@@ -72,10 +132,7 @@ export default function AssistantPage() {
                 active?.id === t.id ? "bg-muted" : ""
               }`}
             >
-              <button
-                className="flex-1 truncate text-left"
-                onClick={() => void openThread(t.id)}
-              >
+              <button className="flex-1 truncate text-left" onClick={() => void openThread(t.id)}>
                 {t.title}
               </button>
               <button
@@ -89,32 +146,62 @@ export default function AssistantPage() {
           ))}
         </aside>
 
-        <section className="flex min-h-[420px] flex-col rounded-md border">
-          <div className="flex-1 space-y-3 overflow-y-auto p-4">
+        <section className="flex h-[70vh] flex-col rounded-md border">
+          <div className="flex-1 space-y-4 overflow-y-auto p-4">
             {!active && (
               <p className="text-sm text-muted-foreground">
                 Choisissez une conversation ou créez-en une nouvelle.
               </p>
             )}
             {active && active.messages.length === 0 && (
-              <p className="text-sm text-muted-foreground">Aucun message pour l'instant.</p>
+              <p className="text-sm text-muted-foreground">
+                Posez une question sur vos contrats, factures ou bons de commande.
+              </p>
             )}
+
             {active?.messages.map((m) => (
-              <div
-                key={m.id}
-                className={`max-w-[80%] whitespace-pre-line rounded-lg px-3 py-2 text-sm ${
-                  m.role === "user"
-                    ? "ml-auto bg-primary text-primary-foreground"
-                    : "bg-muted"
-                }`}
-              >
-                {m.content}
+              <div key={m.id} className={`max-w-[80%] ${m.role === "user" ? "ml-auto" : ""}`}>
+                <div
+                  className={`whitespace-pre-line rounded-lg px-3 py-2 text-sm ${
+                    m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted"
+                  }`}
+                >
+                  {m.content}
+                </div>
+                {m.citations.length > 0 && (
+                  <div className="mt-1 space-y-1">
+                    {m.citations.map((c) => (
+                      <details key={c.chunk_id} className="text-xs text-muted-foreground">
+                        <summary className="cursor-pointer">
+                          📄 {c.document_title}
+                          {c.section ? ` · ${c.section}` : ""}
+                        </summary>
+                        <p className="mt-1 whitespace-pre-line rounded border p-2">{c.excerpt}</p>
+                      </details>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
+
+            {sending && (
+              <p className="text-sm text-muted-foreground">
+                L'assistant cherche dans les documents…
+              </p>
+            )}
+            <div ref={bottomRef} />
           </div>
-          <form className="flex gap-2 border-t p-3" onSubmit={(e) => e.preventDefault()}>
-            <Input disabled placeholder="L'envoi de messages sera activé à l'étape 4.4" />
-            <Button type="submit" disabled>Envoyer</Button>
+
+          <form className="flex gap-2 border-t p-3" onSubmit={(e) => void send(e)}>
+            <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              disabled={!active || sending}
+              placeholder={active ? "Posez votre question sur les documents…" : "Créez une conversation d'abord"}
+            />
+            <Button type="submit" disabled={!active || sending || input.trim().length < 2}>
+              Envoyer
+            </Button>
           </form>
         </section>
       </div>

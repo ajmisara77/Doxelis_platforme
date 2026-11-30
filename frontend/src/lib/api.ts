@@ -13,6 +13,14 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (token) headers.set("Authorization", `Bearer ${token}`)
 
   const res = await fetch(`${API_URL}${path}`, { ...init, headers })
-  if (!res.ok) throw new Error(`Erreur ${res.status}`)
+    if (!res.ok) {
+    let detail: unknown = null
+    try {
+      detail = (await res.json()).detail
+    } catch {
+      /* réponse sans JSON */
+    }
+    throw new Error(typeof detail === "string" ? detail : `Erreur ${res.status}`)
+  }
   return res.json() as Promise<T>
 }
