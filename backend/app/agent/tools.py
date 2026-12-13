@@ -107,6 +107,7 @@ def search_documents(
     )
     return [
         {
+            "chunk_id": str(h.chunk_id),
             "document": h.document_title,
             "reference": h.reference_number,
             "company": h.company_name,

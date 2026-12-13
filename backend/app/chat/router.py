@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
-from app.chat.rag import answer_question
+from app.agent.agent import run_agent
 from app.database.models import ChatMessage, ChatThread, MessageCitation, Profile
 from app.database.session import get_db
 
@@ -41,6 +41,7 @@ class MessageOut(BaseModel):
     content: str
     created_at: datetime
     citations: list[CitationOut] = []
+    tool_calls: list[dict] | None = None
 
 
 class ThreadOut(BaseModel):
@@ -69,11 +70,13 @@ def citation_out(c: MessageCitation) -> CitationOut:
 
 def message_out(m: ChatMessage) -> MessageOut:
     return MessageOut(
+
         id=m.id,
         role=m.role,
         content=m.content,
         created_at=m.created_at,
         citations=[citation_out(c) for c in m.citations],
+        tool_calls=m.tool_calls,
     )
 
 
@@ -155,7 +158,7 @@ def send_message(
 
     asked_at = datetime.now(timezone.utc)
     try:
-        result = answer_question(db, question, history=history)
+        result = run_agent(db, question, history=history)
     except Exception:
         logger.exception("Échec de l'assistant")
         raise HTTPException(
@@ -169,17 +172,18 @@ def send_message(
         thread_id=thread.id,
         role="assistant",
         content=result.answer,
+        tool_calls=result.tool_calls or None,
         created_at=datetime.now(timezone.utc),
     )
     db.add_all([user_msg, assistant_msg])
     db.flush()  # donne un id à assistant_msg pour les citations
 
-    for hit in result.cited:  # seulement les sources réellement citées
+    for source in result.cited:  # seulement les passages réellement cités
         db.add(
             MessageCitation(
                 message_id=assistant_msg.id,
-                chunk_id=hit.chunk_id,
-                excerpt=hit.content[:800],
+                chunk_id=uuid.UUID(source["chunk_id"]),
+                excerpt=source["excerpt"],
             )
         )
 

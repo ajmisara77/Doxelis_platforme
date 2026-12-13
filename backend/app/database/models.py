@@ -173,6 +173,7 @@ class ChatMessage(Base):
     thread_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("chat_threads.id"), nullable=False)
     role: Mapped[str] = mapped_column(String(20), nullable=False)  # "user" | "assistant"
     content: Mapped[str] = mapped_column(Text, nullable=False)
+    tool_calls: Mapped[list | None] = mapped_column(JSONB)  # outils appelés par l'agent
     created_at: Mapped[datetime] = created_at_col()
 
     thread: Mapped["ChatThread"] = relationship(back_populates="messages")
