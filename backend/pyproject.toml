@@ -16,6 +16,7 @@ dependencies = [
     "psycopg[binary]>=3.3.6",
     "pydantic>=2.14.1",
     "pydantic-ai>=2.55.0",
+    "pydantic-ai-slim[google]>=2.55.0",
     "pydantic-settings>=2.15.0",
     "pymupdf>=2.0",
     "pymupdf4llm>=2.0",
