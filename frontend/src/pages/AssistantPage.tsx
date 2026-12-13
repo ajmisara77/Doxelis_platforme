@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { apiFetch } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import ReactMarkdown from "react-markdown"
 
 type Citation = {
   chunk_id: string
@@ -17,9 +18,33 @@ type Message = {
   content: string
   created_at: string
   citations: Citation[]
+  tool_calls: ToolCall[] | null
 }
 type Thread = { id: string; title: string; created_at: string; updated_at: string }
 type ThreadDetail = Thread & { messages: Message[] }
+type ToolCall = { tool: string; args: Record<string, unknown> }
+
+
+
+const TOOL_LABELS: Record<string, string> = {
+  search_documents: "Recherche dans les documents",
+  get_customer: "Fiche société",
+  get_contract: "Contrat",
+  get_invoice: "Facture",
+  search_orders: "Commandes",
+  search_invoices: "Factures",
+}
+
+// Retire les marqueurs [S1], [S2][S3]... : les sources sont affichées sous la réponse
+function cleanAnswer(text: string) {
+  return text.replace(/(\s*\[S\d+(?:\s*,\s*S\d+)*\])+/g, "")
+}
+
+function summarizeTools(calls: ToolCall[]) {
+  const counts = new Map<string, number>()
+  for (const c of calls) counts.set(c.tool, (counts.get(c.tool) ?? 0) + 1)
+  return Array.from(counts, ([tool, n]) => ({ tool, n }))
+}
 
 export default function AssistantPage() {
   const [threads, setThreads] = useState<Thread[]>([])
@@ -80,6 +105,7 @@ export default function AssistantPage() {
       content: text,
       created_at: new Date().toISOString(),
       citations: [],
+      tool_calls: null,
     }
     setError(null)
     setSending(true)
@@ -162,12 +188,38 @@ export default function AssistantPage() {
             {active?.messages.map((m) => (
               <div key={m.id} className={`max-w-[80%] ${m.role === "user" ? "ml-auto" : ""}`}>
                 <div
-                  className={`whitespace-pre-line rounded-lg px-3 py-2 text-sm ${
-                    m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted"
+                  className={`rounded-lg px-3 py-2 text-sm ${
+                    m.role === "user"
+                      ? "whitespace-pre-line bg-primary text-primary-foreground"
+                      : "bg-muted"
                   }`}
                 >
-                  {m.content}
+                  {m.role === "assistant" ? (
+                    <div className="space-y-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5">
+                      <ReactMarkdown>{cleanAnswer(m.content)}</ReactMarkdown>
+                    </div>
+                  ) : (
+                    m.content
+                  )}
                 </div>
+
+                {m.tool_calls && m.tool_calls.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {summarizeTools(m.tool_calls).map(({ tool, n }) => (
+                      <span
+                        key={tool}
+                        className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground"
+                        title={JSON.stringify(
+                          m.tool_calls?.filter((c) => c.tool === tool).map((c) => c.args),
+                        )}
+                      >
+                        🔧 {TOOL_LABELS[tool] ?? tool}
+                        {n > 1 ? ` ×${n}` : ""}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 {m.citations.length > 0 && (
                   <div className="mt-1 space-y-1">
                     {m.citations.map((c) => (
@@ -186,7 +238,7 @@ export default function AssistantPage() {
 
             {sending && (
               <p className="text-sm text-muted-foreground">
-                L'assistant cherche dans les documents…
+                L'assistant consulte les documents…
               </p>
             )}
             <div ref={bottomRef} />
