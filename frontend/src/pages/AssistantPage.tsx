@@ -33,6 +33,7 @@ const TOOL_LABELS: Record<string, string> = {
   get_invoice: "Facture",
   search_orders: "Commandes",
   search_invoices: "Factures",
+  generate_email: "Brouillon d'email",
 }
 
 // Retire les marqueurs [S1], [S2][S3]... : les sources sont affichées sous la réponse

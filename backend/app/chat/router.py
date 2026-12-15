@@ -158,7 +158,7 @@ def send_message(
 
     asked_at = datetime.now(timezone.utc)
     try:
-        result = run_agent(db, question, history=history)
+        result = run_agent(db, question, history=history, thread_id=thread.id)
     except Exception:
         logger.exception("Échec de l'assistant")
         raise HTTPException(
