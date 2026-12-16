@@ -8,6 +8,7 @@ from app.auth.dependencies import get_current_user
 from app.database.models import Profile
 from app.retrieval.router import router as search_router
 from app.chat.router import router as chat_router
+from app.validation.router import router as validation_router
 
 app = FastAPI(title="Doxelis Backend")
 
@@ -18,7 +19,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
+app.include_router(validation_router)
 
 @app.get("/health")
 def health():
