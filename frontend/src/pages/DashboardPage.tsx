@@ -42,6 +42,7 @@ export default function DashboardPage() {
           </Link>
           <Link to="/search" className="underline">Recherche</Link>
           <Link to="/assistant" className="underline">Assistant</Link>
+          <Link to="/validations" className="underline">Validations</Link>
         </CardContent>
       </Card>
     </div>
