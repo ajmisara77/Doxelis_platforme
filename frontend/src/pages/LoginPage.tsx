@@ -32,25 +32,51 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-sm">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[radial-gradient(ellipse_at_top,_rgba(76,195,247,0.18),_transparent_60%)] p-4">
+      <div className="mb-6 text-center">
+        <div className="mb-2 text-5xl">📑🤖</div>
+        <h1 className="text-3xl font-bold">
+          Doxelis<span className="text-primary">.</span>
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Analyse intelligente de documents d'entreprise
+        </p>
+      </div>
+
+      <Card className="w-full max-w-sm border-primary/30 shadow-lg shadow-primary/10">
         <CardHeader>
-          <CardTitle>Doxelis</CardTitle>
+          <CardTitle>🔐 Connexion</CardTitle>
           <CardDescription>Connectez-vous pour accéder à la plateforme.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+              <Label htmlFor="email">📧 Email</Label>
+              <Input
+                id="email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Mot de passe</Label>
-              <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+              <Label htmlFor="password">🔑 Mot de passe</Label>
+              <Input
+                id="password"
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
             </div>
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && (
+              <p className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                ⚠️ {error}
+              </p>
+            )}
             <Button type="submit" className="w-full" disabled={submitting}>
-              {submitting ? "Connexion..." : "Se connecter"}
+              {submitting ? "⏳ Connexion..." : "Se connecter →"}
             </Button>
           </form>
         </CardContent>
