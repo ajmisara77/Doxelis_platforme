@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { Link } from "react-router-dom"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -21,24 +20,24 @@ type DocumentItem = {
 type IngestResult = { id: string; status: DocStatus; chunks: number; error: string | null }
 
 const STATUS_LABEL: Record<DocStatus, string> = {
-  en_attente: "En attente",
-  en_cours: "En cours",
-  indexe: "Indexé",
-  erreur: "Erreur",
+  en_attente: "⏳ En attente",
+  en_cours: "⚙️ En cours",
+  indexe: "✅ Indexé",
+  erreur: "❌ Erreur",
 }
 
 const STATUS_STYLE: Record<DocStatus, string> = {
-  en_attente: "bg-slate-100 text-slate-700",
-  en_cours: "bg-blue-100 text-blue-700",
-  indexe: "bg-green-100 text-green-700",
-  erreur: "bg-red-100 text-red-700",
+  en_attente: "bg-slate-500/20 text-slate-300",
+  en_cours: "bg-blue-500/20 text-blue-300",
+  indexe: "bg-green-500/20 text-green-300",
+  erreur: "bg-red-500/20 text-red-300",
 }
 
 const TYPE_LABEL: Record<string, string> = {
-  contrat: "Contrat",
-  facture: "Facture",
-  bon_commande: "Bon de commande",
-  autre: "Autre",
+  contrat: "📜 Contrat",
+  facture: "🧾 Facture",
+  bon_commande: "📦 Bon de commande",
+  autre: "📎 Autre",
 }
 
 function formatDate(iso: string | null) {
@@ -155,17 +154,14 @@ export default function DocumentsPage() {
 
   return (
     <div className="min-h-screen bg-muted/40 p-4">
-      <div className="mx-auto max-w-5xl space-y-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-xl font-semibold">Documents</h1>
-          <Link to="/" className="text-sm underline">
-            Retour au tableau de bord
-          </Link>
+      <div className="min-h-screen p-4">
+        <div className="mx-auto max-w-5xl space-y-4">
+          <h1 className="text-2xl font-semibold">📄 Documents</h1>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>Ajouter des documents</CardTitle>
+            <CardTitle>➕ Ajouter des documents</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {canManage ? (
@@ -187,10 +183,10 @@ export default function DocumentsPage() {
                     ))}
                   </select>
                   <Button disabled={!!busy} onClick={() => fileInput.current?.click()}>
-                    Choisir des fichiers
+                    📁 Choisir des fichiers
                   </Button>
                   <Button variant="outline" disabled={!!busy} onClick={() => cameraInput.current?.click()}>
-                    Prendre une photo
+                    📷 Prendre une photo
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -234,18 +230,18 @@ export default function DocumentsPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>{documents.length} document(s)</CardTitle>
+            <CardTitle>🗂️ {documents.length} document(s)</CardTitle>
             {canManage && (
               <div className="flex gap-2">
                 <Button disabled={!!busy || selected.size === 0} onClick={() => void analyzeSelected()}>
-                  Analyser la sélection ({selected.size})
+                  🧠 Analyser la sélection ({selected.size})
                 </Button>
                 <Button
                   variant="outline"
                   disabled={!!busy || selected.size === 0}
                   onClick={() => void deleteSelected()}
                 >
-                  Supprimer la sélection ({selected.size})
+                  🗑️ Supprimer la sélection ({selected.size})
                 </Button>
               </div>
             )}
