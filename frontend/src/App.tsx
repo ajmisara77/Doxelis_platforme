@@ -9,6 +9,7 @@ import SearchPage from "@/pages/SearchPage"
 import AssistantPage from "@/pages/AssistantPage"
 import ValidationsPage from "@/pages/ValidationsPage"
 import UsersPage from "@/pages/UsersPage"
+import AppLayout from "@/components/ui/AppLayout"
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { session, loading } = useSession()
@@ -22,27 +23,14 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route
-          path="/"
-          element={
-            <ProtectedRoute>
-              <DashboardPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="*" element={<Navigate to="/" replace />} />
-                <Route
-          path="/documents"
-          element={
-            <ProtectedRoute>
-              <DocumentsPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="/search" element={<ProtectedRoute><SearchPage /></ProtectedRoute>} />
-        <Route path="/assistant" element={<ProtectedRoute><AssistantPage /></ProtectedRoute>} />
-        <Route path="/validations" element={<ProtectedRoute><ValidationsPage /></ProtectedRoute>} />
-        <Route path="/users" element={<ProtectedRoute><UsersPage /></ProtectedRoute>} />
+        <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/documents" element={<DocumentsPage />} />
+          <Route path="/search" element={<SearchPage />} />
+          <Route path="/assistant" element={<AssistantPage />} />
+          <Route path="/validations" element={<ValidationsPage />} />
+          <Route path="/users" element={<UsersPage />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   )

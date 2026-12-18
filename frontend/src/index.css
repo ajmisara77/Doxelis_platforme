@@ -24,7 +24,7 @@
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
   color-scheme: light dark;
-  color: var(--text);
+  color: var(--foreground);
   background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -136,7 +136,7 @@ h1,
 h2 {
   font-family: var(--heading);
   font-weight: 500;
-  color: var(--text-h);
+  color: var(--foreground);
 }
 
 h1 {
@@ -166,7 +166,7 @@ code,
   font-family: var(--mono);
   display: inline-flex;
   border-radius: 4px;
-  color: var(--text-h);
+  color: var(--foreground);
 }
 
 code {
@@ -220,37 +220,24 @@ code {
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #1e2a3f;
+  --foreground: #f1f5f9;
+  --card: #1b2638;
+  --card-foreground: #f1f5f9;
+  --popover: #1b2638;
+  --popover-foreground: #f1f5f9;
+  --primary: #4cc3f7;
+  --primary-foreground: #08121d;
+  --secondary: #243247;
+  --secondary-foreground: #f1f5f9;
+  --muted: #243247;
+  --muted-foreground: #b4c2d6;
+  --accent: #2b3b54;
+  --accent-foreground: #f1f5f9;
+  --destructive: #f87171;
+  --border: #35465f;
+  --input: #35465f;
+  --ring: #4cc3f7;
 }
 
 @layer base {
@@ -260,3 +247,15 @@ code {
     @apply bg-background text-foreground;}
   html {
     @apply font-sans;}}
+
+
+
+@layer base {
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+  h1, h2, h3, h4, h5, h6, summary, label, th {
+    color: var(--foreground);
+  }
+}
