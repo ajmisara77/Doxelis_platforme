@@ -8,6 +8,7 @@ import DocumentsPage from "@/pages/DocumentsPage"
 import SearchPage from "@/pages/SearchPage"
 import AssistantPage from "@/pages/AssistantPage"
 import ValidationsPage from "@/pages/ValidationsPage"
+import UsersPage from "@/pages/UsersPage"
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { session, loading } = useSession()
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="/search" element={<ProtectedRoute><SearchPage /></ProtectedRoute>} />
         <Route path="/assistant" element={<ProtectedRoute><AssistantPage /></ProtectedRoute>} />
         <Route path="/validations" element={<ProtectedRoute><ValidationsPage /></ProtectedRoute>} />
+        <Route path="/users" element={<ProtectedRoute><UsersPage /></ProtectedRoute>} />
       </Routes>
     </BrowserRouter>
   )
