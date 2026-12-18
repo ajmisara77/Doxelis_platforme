@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
-import { Link } from "react-router-dom"
 import { apiFetch } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -138,32 +137,38 @@ export default function AssistantPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Assistant</h1>
-        <Link to="/" className="text-sm underline">Retour</Link>
+        <h1 className="text-2xl font-semibold">🤖 Assistant IA</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Pose tes questions en français : l'assistant cherche dans les documents et cite ses sources.
+        </p>
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && (
+        <p className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+          ⚠️ {error}
+        </p>
+      )}
 
       <div className="grid gap-4 md:grid-cols-[260px_1fr]">
         <aside className="space-y-2">
           <Button className="w-full" onClick={() => void newThread()}>
-            Nouvelle conversation
+            ➕ Nouvelle conversation
           </Button>
           {threads.length === 0 && (
-            <p className="text-sm text-muted-foreground">Aucune conversation.</p>
+            <p className="animate-pulse text-sm text-muted-foreground">💬 Aucune conversation.</p>
           )}
           {threads.map((t) => (
             <div
               key={t.id}
               className={`flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm ${
-                active?.id === t.id ? "bg-muted" : ""
+                active?.id === t.id ? "border-primary/50 bg-primary/10" : "bg-card"
               }`}
             >
               <button className="flex-1 truncate text-left" onClick={() => void openThread(t.id)}>
                 {t.title}
               </button>
               <button
-                className="text-muted-foreground hover:text-red-600"
+                className="text-muted-foreground hover:text-red-400"
                 aria-label="Supprimer la conversation"
                 onClick={() => void removeThread(t.id)}
               >
@@ -173,16 +178,16 @@ export default function AssistantPage() {
           ))}
         </aside>
 
-        <section className="flex h-[70vh] flex-col rounded-md border">
+        <section className="flex h-[70vh] flex-col rounded-md border bg-card">
           <div className="flex-1 space-y-4 overflow-y-auto p-4">
             {!active && (
               <p className="text-sm text-muted-foreground">
-                Choisissez une conversation ou créez-en une nouvelle.
+                👈 Choisissez une conversation ou créez-en une nouvelle.
               </p>
             )}
             {active && active.messages.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                Posez une question sur vos contrats, factures ou bons de commande.
+                💡 Posez une question sur vos contrats, factures ou bons de commande.
               </p>
             )}
 
@@ -192,7 +197,7 @@ export default function AssistantPage() {
                   className={`rounded-lg px-3 py-2 text-sm ${
                     m.role === "user"
                       ? "whitespace-pre-line bg-primary text-primary-foreground"
-                      : "bg-muted"
+                      : "border bg-secondary"
                   }`}
                 >
                   {m.role === "assistant" ? (
@@ -239,7 +244,7 @@ export default function AssistantPage() {
 
             {sending && (
               <p className="text-sm text-muted-foreground">
-                L'assistant consulte les documents…
+                🤖 L'assistant consulte les documents…
               </p>
             )}
             <div ref={bottomRef} />
@@ -253,7 +258,7 @@ export default function AssistantPage() {
               placeholder={active ? "Posez votre question sur les documents…" : "Créez une conversation d'abord"}
             />
             <Button type="submit" disabled={!active || sending || input.trim().length < 2}>
-              Envoyer
+              Envoyer ➤
             </Button>
           </form>
         </section>

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react"
-import { Link } from "react-router-dom"
 import { apiFetch } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -25,17 +24,17 @@ type Action = {
 }
 
 const STATUS_LABEL: Record<string, string> = {
-  en_attente: "En attente",
-  approuvee: "Approuvée",
-  modifiee: "Modifiée",
-  refusee: "Refusée",
-  executee: "Exécutée",
+  en_attente: "⏳ En attente",
+  approuvee: "👍 Approuvée",
+  modifiee: "✏️ Modifiée",
+  refusee: "❌ Refusée",
+  executee: "✅ Exécutée",
 }
 const STATUS_STYLE: Record<string, string> = {
-  executee: "bg-green-100 text-green-700",
-  refusee: "bg-red-100 text-red-700",
-  approuvee: "bg-blue-100 text-blue-700",
-  modifiee: "bg-blue-100 text-blue-700",
+  executee: "bg-green-500/20 text-green-300",
+  refusee: "bg-red-500/20 text-red-300",
+  approuvee: "bg-blue-500/20 text-blue-300",
+  modifiee: "bg-blue-500/20 text-blue-300",
 }
 
 const formatDate = (iso: string) => new Date(iso).toLocaleString("fr-FR")
@@ -69,7 +68,7 @@ function PendingCard({ action, onChanged }: { action: Action; onChanged: () => P
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Email proposé par l'agent</CardTitle>
+        <CardTitle className="text-base">✉️ Email proposé par l'agent</CardTitle>
         <p className="text-sm text-muted-foreground">
           À : {p.company} &lt;{p.to_email}&gt; · proposé le {formatDate(action.created_at)}
         </p>
@@ -85,22 +84,28 @@ function PendingCard({ action, onChanged }: { action: Action; onChanged: () => P
             value={body}
             onChange={(e) => setBody(e.target.value)}
             disabled={busy}
-            className="min-h-[220px] w-full rounded-md border bg-transparent px-3 py-2 text-sm"
+            className="min-h-[220px] w-full rounded-md border bg-background px-3 py-2 text-sm"
           />
         </div>
         {p.references && p.references.length > 0 && (
           <p className="text-xs text-muted-foreground">Documents concernés : {p.references.join(", ")}</p>
         )}
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && (
+          <p className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+            ⚠️ {error}
+          </p>
+        )}
+
+
         <div className="flex flex-wrap items-center gap-2">
           <Button disabled={busy} onClick={() => void send("approve", { subject, body })}>
-            {edited ? "Approuver avec mes modifications" : "Approuver"}
+            {edited ? "✏️ Approuver avec mes modifications" : "✅ Approuver"}
           </Button>
           <Button variant="outline" disabled={busy} onClick={reject}>
-            Refuser
+            ❌ Refuser
           </Button>
           <span className="text-xs text-muted-foreground">
-            L'envoi est simulé : aucun email réel n'est expédié.
+            ℹ️ L'envoi est simulé : aucun email réel n'est expédié.
           </span>
         </div>
       </CardContent>
@@ -154,9 +159,11 @@ export default function ValidationsPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Validations</h1>
-        <Link to="/" className="text-sm underline">Retour</Link>
+      <div>
+        <h1 className="text-2xl font-semibold">✅ Validations</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          L'agent propose, c'est toi qui décides : rien n'est exécuté sans ton accord.
+        </p>
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
@@ -170,7 +177,7 @@ export default function ValidationsPage() {
       {canReview && (
         <>
           <section className="space-y-3">
-            <h2 className="text-lg font-medium">En attente ({pending.length})</h2>
+            <h2 className="text-lg font-medium">⏳ En attente ({pending.length})</h2>
             {pending.length === 0 && (
               <p className="text-sm text-muted-foreground">Aucune action à valider.</p>
             )}
@@ -180,7 +187,7 @@ export default function ValidationsPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg font-medium">Historique ({history.length})</h2>
+            <h2 className="text-lg font-medium">📚 Historique ({history.length})</h2>
             {history.length === 0 && (
               <p className="text-sm text-muted-foreground">Aucune action traitée.</p>
             )}
