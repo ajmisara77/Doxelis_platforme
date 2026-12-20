@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from app.agent import actions, tools  # noqa: E402
 from app.config import settings  # noqa: E402
+from pydantic_ai.exceptions import UsageLimitExceeded
 
 MAX_MODEL_REQUESTS = 6  # garde-fou : au plus 6 appels à Gemini par question (quota gratuit)
 
@@ -41,6 +42,8 @@ Tu disposes d'outils. Choisis-les ainsi :
 - Préparer un email pour une société : generate_email (après avoir consulté les données utiles, par exemple les factures impayées).
 Tu peux enchaîner plusieurs outils pour croiser les informations.
 Une seule recherche suffit en général : n'en relance une que si le premier résultat ne répond pas.
+- Une seule recherche suffit en général. Si la recherche ne donne rien de pertinent pour la question, ne relance pas d'autres recherches : réponds immédiatement « Je ne trouve pas cette information dans les documents. »
+- Ne fais jamais plus de deux recherches pour une même question.
 
 Règles strictes :
 1. Réponds en français, uniquement à partir des résultats des outils. N'invente jamais un montant, \
@@ -234,14 +237,24 @@ def run_agent(
     thread_id: uuid.UUID | None = None,
 ) -> AgentAnswer:
     deps = AgentDeps(db=db, thread_id=thread_id)
-    deps = AgentDeps(db=db)
-    result = agent.run_sync(
-        question,
-        deps=deps,
-        model=build_model(),
-        message_history=_to_model_history(history or []),
-        usage_limits=UsageLimits(request_limit=MAX_MODEL_REQUESTS),
-    )
+
+    try:
+        result = agent.run_sync(
+            question,
+            deps=deps,
+            model=build_model(),
+            message_history=_to_model_history(history or []),
+            usage_limits=UsageLimits(request_limit=MAX_MODEL_REQUESTS),
+        )
+    except UsageLimitExceeded:
+        # L'agent a cherché sans rien trouver : on répond par le refus normal
+        return AgentAnswer(
+            "Je ne trouve pas cette information dans les documents.",
+            [],
+            MAX_MODEL_REQUESTS,
+            [],
+        )
+
     calls = [
         {"tool": part.tool_name, "args": part.args_as_dict()}
         for message in result.new_messages()
